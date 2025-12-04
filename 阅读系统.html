@@ -1,0 +1,2075 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>班级图书借阅系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100vh;
+            overflow: hidden;
+            color: #333;
+        }
+
+        .container {
+            width: 100%;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            padding: 25px 30px; /* 增大内边距，让页面更舒适 */
+            gap: 25px; /* 增大整体间距 */
+        }
+
+        /* 顶部统计区域 */
+        .header-section {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 25px; /* 增大内边距 */
+            text-align: center;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+            margin-bottom: 5px; /* 增加与主要内容区域的间距 */
+        }
+
+        .title {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 25px; /* 增大标题与统计区域的间距 */
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .stats-container {
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+            gap: 20px; /* 增大统计项间距 */
+            max-width: 1200px;
+            margin: 0 auto 30px; /* 增加底部间距，与主要内容区域分隔更明显 */
+        }
+
+        .stat-item {
+            background: linear-gradient(45deg, #3498db, #2980b9);
+            color: white;
+            padding: 18px 25px; /* 增大内边距，让统计项更饱满 */
+            border-radius: 12px; /* 增大圆角 */
+            font-size: 1.1rem;
+            font-weight: bold;
+            min-width: 160px; /* 增大最小宽度 */
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15); /* 优化阴影效果 */
+            flex: 1; /* 让统计项能够均匀分布 */
+            text-align: center; /* 文字居中 */
+            margin: 0 5px; /* 增加左右边距 */
+        }
+
+        /* 主要内容区域 */
+        .main-content {
+            display: flex;
+            gap: 40px; /* 进一步增大板块间距，让左右区域分布更协调 */
+            flex: 1;
+            min-height: 0;
+            padding: 0 20px; /* 增加左右内边距 */
+            margin-top: 20px; /* 增加与统计区域的间距 */
+        }
+
+        /* 左侧学生列表区域 */
+        .students-section {
+            flex: 2;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 25px; /* 增大内边距，与右侧功能面板保持一致 */
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+            overflow: hidden; /* 移除滚动条 */
+            margin-bottom: 0; /* 确保与右侧对齐 */
+        }
+
+        .students-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); /* 减小卡片宽度 */
+            gap: 10px; /* 减小间距 */
+            padding: 10px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .student-card {
+            background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+            border: 2px solid #dee2e6;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); /* 优化动画曲线 */
+            position: relative;
+            overflow: hidden;
+            will-change: transform; /* 启用硬件加速 */
+            min-width: 0; /* 允许卡片收缩 */
+            width: 100%; /* 确保卡片占满网格单元 */
+            padding: 10px;
+            box-sizing: border-box;
+        }
+
+        .student-card:hover {
+            transform: translateY(-3px) scale(1.02); /* 增加悬停效果 */
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.2);
+            border-color: #3498db;
+            background: linear-gradient(135deg, #ffffff, #f8f9fa);
+        }
+
+        .student-card.reading {
+            background: linear-gradient(135deg, #28a745, #20c997);
+            color: white;
+            border-color: #28a745;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(40, 167, 69, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(40, 167, 69, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(40, 167, 69, 0); }
+        }
+
+        .student-name {
+            font-size: 1.1rem; /* 减小字体 */
+            font-weight: bold;
+            margin-bottom: 6px; /* 减小间距 */
+            text-align: center;
+        }
+
+        .student-info {
+            font-size: 0.8rem; /* 减小字体 */
+            margin: 3px 0; /* 减小间距 */
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .reading-time {
+            font-weight: bold;
+            color: #495057;
+        }
+
+        .student-card.reading .reading-time {
+            color: #fff;
+        }
+
+        .book-number {
+            background: #6c757d;
+            color: white;
+            padding: 3px 8px; /* 与积分按钮相同 */
+            border-radius: 12px; /* 与积分按钮相同 */
+            font-size: 0.75rem; /* 与积分按钮相同 */
+            cursor: pointer;
+            transition: transform 0.2s ease; /* 与积分按钮相同 */
+            display: inline-block; /* 与积分按钮相同 */
+            font-weight: bold; /* 与积分按钮相同 */
+        }
+
+        .book-number:hover {
+            background: #5a6268;
+        }
+
+        .student-card.reading .book-number {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+        }
+
+        .points {
+            background: linear-gradient(45deg, #ff6b6b, #ee5a24);
+            color: white;
+            padding: 3px 8px; /* 保持相同内边距 */
+            border-radius: 12px; /* 保持相同圆角 */
+            font-size: 0.75rem; /* 保持相同字体 */
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s ease;
+            display: inline-block; /* 确保按钮特性一致 */
+        }
+
+        .points:hover {
+            transform: scale(1.05);
+        }
+
+        /* 右侧功能区域 */
+        .functions-section {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 15px; /* 减小功能面板间距 */
+            max-width: 320px; /* 减小最大宽度 */
+            min-height: 0; /* 允许压缩 */
+        }
+
+        .function-panel {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 15px; /* 减小内边距 */
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15); /* 增加阴影效果 */
+            backdrop-filter: blur(10px);
+            margin-bottom: 0; /* 移除底部间距，由父容器gap控制 */
+            flex: 1 1 auto; /* 允许面板伸缩 */
+            display: flex;
+            flex-direction: column;
+            min-height: 0; /* 允许压缩 */
+            overflow: hidden; /* 移除滚动条 */
+            min-height: 140px; /* 减小最小高度 */
+        }
+
+        /* 排行榜 */
+        .ranking-title {
+            font-size: 0.9rem; /* 进一步减小字体 */
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 6px; /* 减小间距 */
+            text-align: center;
+        }
+
+        .ranking-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 3px 6px; /* 进一步减小内边距 */
+            margin: 1px 0; /* 进一步减小间距 */
+            background: linear-gradient(45deg, #f8f9fa, #e9ecef);
+            border-radius: 3px; /* 进一步减小圆角 */
+            font-size: 0.75rem; /* 进一步减小字体 */
+        }
+
+        /* 前三名特殊样式 - 不再放大以节省空间 */
+        .ranking-item:nth-child(1) { 
+            background: linear-gradient(45deg, #ffd700, #ffed4e); 
+            transform: scale(1); /* 不再放大 */
+            font-size: 0.8rem; /* 减小字体 */
+            font-weight: bold;
+            box-shadow: 0 1px 4px rgba(255, 215, 0, 0.3); /* 减小阴影 */
+            margin: 2px 0; /* 减小间距 */
+        }
+        .ranking-item:nth-child(2) { 
+            background: linear-gradient(45deg, #c0c0c0, #e8e8e8); 
+            transform: scale(1); /* 不再放大 */
+            font-size: 0.78rem; /* 减小字体 */
+            font-weight: 600;
+            box-shadow: 0 1px 3px rgba(192, 192, 192, 0.3); /* 减小阴影 */
+            margin: 2px 0; /* 减小间距 */
+        }
+        .ranking-item:nth-child(3) { 
+            background: linear-gradient(45deg, #cd7f32, #daa520); 
+            transform: scale(1); /* 不再放大 */
+            font-size: 0.76rem; /* 减小字体 */
+            font-weight: 600;
+            box-shadow: 0 1px 2px rgba(205, 127, 50, 0.3); /* 减小阴影 */
+            margin: 2px 0; /* 减小间距 */
+        }
+        
+        /* 4-10名简洁样式 - 更紧凑 */
+        .ranking-item:nth-child(n+4):nth-child(-n+10) {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            color: #495057;
+            padding: 2px 4px; /* 进一步减小内边距 */
+            margin: 1px 0; /* 进一步减小间距 */
+        }
+        
+        .ranking-item:nth-child(n+4):nth-child(-n+10):hover {
+            background: #e9ecef;
+            border-color: #adb5bd;
+        }
+
+        /* 数字键盘 */
+        .numpad-title {
+            font-size: 0.9rem; /* 进一步减小字体 */
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 6px; /* 进一步减小间距 */
+            text-align: center;
+        }
+
+        .numpad {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 5px; /* 进一步减小间距 */
+            margin-bottom: 8px; /* 减小底部间距 */
+            flex: 1; /* 填满可用空间 */
+            padding: 3px 0; /* 进一步减小上下内边距 */
+            max-height: 180px; /* 减小最大高度 */
+        }
+
+        .numpad-btn {
+            background: linear-gradient(45deg, #e9ecef, #dee2e6); /* 淡雅的浅灰色渐变 */
+            color: #495057; /* 深灰色文字 */
+            border: 1px solid #ced4da; /* 减小边框厚度 */
+            border-radius: 8px; /* 减小圆角 */
+            padding: 10px; /* 减小内边距 */
+            font-size: 1rem; /* 减小字体 */
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            min-height: 40px; /* 减小最小高度 */
+        }
+
+        .numpad-btn:hover {
+            transform: scale(1.08) translateY(-2px); /* 增强悬停效果 */
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+            background: linear-gradient(45deg, #5a6268, #495057);
+            border-color: #3498db;
+        }
+
+        .numpad-btn:active {
+            transform: scale(0.95);
+            background: linear-gradient(45deg, #495057, #343a40);
+        }
+
+        .numpad-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .numpad-display {
+            background: linear-gradient(135deg, #e3f2fd, #bbdefb); /* 蓝色渐变背景 */
+            border: 2px solid #2196f3; /* 减小边框厚度 */
+            border-radius: 8px; /* 减小圆角 */
+            padding: 8px; /* 进一步减小内边距 */
+            font-size: 0.9rem; /* 减小字体 */
+            text-align: center;
+            margin-bottom: 8px; /* 减小底部间距 */
+            font-weight: bold;
+            color: #0d47a1; /* 深蓝色文字 */
+            box-shadow: inset 0 1px 3px rgba(0,0,0,0.1), 0 2px 4px rgba(33, 150, 243, 0.2);
+            min-height: 35px; /* 进一步减小最小高度 */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* 功能按钮 */
+        .function-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px; /* 进一步减小按钮间距 */
+            flex: 1; /* 填满可用空间 */
+            padding: 4px 0; /* 减小上下内边距 */
+            max-height: 170px; /* 限制最大高度，确保与左侧对齐 */
+        }
+
+        .func-btn {
+            background: linear-gradient(45deg, #6c757d, #5a6268); /* 基础灰色 */
+            color: white;
+            border: none;
+            border-radius: 6px; /* 保持圆角 */
+            padding: 8px 5px; /* 减小内边距 */
+            font-size: 0.75rem; /* 减小字体 */
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+            overflow: hidden;
+            min-height: 32px; /* 减小最小高度 */
+            width: 100%; /* 填满网格单元 */
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15); /* 添加柔和阴影 */
+        }
+        
+        .func-btn:nth-child(1) { background: linear-gradient(45deg, #007bff, #0056b3); } /* 蓝色 */
+        .func-btn:nth-child(2) { background: linear-gradient(45deg, #17a2b8, #138496); } /* 青色 */
+        .func-btn:nth-child(3) { background: linear-gradient(45deg, #6f42c1, #5a32a3); } /* 紫色 */
+        .func-btn:nth-child(4) { background: linear-gradient(45deg, #e83e8c, #d63384); } /* 粉色 */
+        .func-btn:nth-child(5) { background: linear-gradient(45deg, #fd7e14, #e55100); } /* 橙色 */
+        .func-btn:nth-child(6) { background: linear-gradient(45deg, #20c997, #198754); } /* 青绿色 */
+        .func-btn:nth-child(7) { background: linear-gradient(45deg, #795548, #5d4037); } /* 棕色 */
+        .func-btn:nth-child(8) { background: linear-gradient(45deg, #607d8b, #455a64); } /* 蓝灰色 */
+
+        .func-btn:hover {
+            transform: translateY(-2px) scale(1.03); /* 增强悬停效果 */
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+            background: linear-gradient(45deg, #343a40, #212529);
+        }
+
+        .func-btn:active {
+            transform: translateY(0);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        .func-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .func-btn.danger {
+            background: linear-gradient(45deg, #dc3545, #c82333);
+        }
+
+        .func-btn.warning {
+            background: linear-gradient(45deg, #ffc107, #e0a800);
+            color: #212529;
+        }
+        
+        .func-btn.info {
+            background: linear-gradient(45deg, #9b59b6, #8e44ad);
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 2px 4px rgba(155, 89, 182, 0.3); /* 添加柔和阴影 */
+        }
+        
+        .func-btn.info::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            transition: left 0.6s ease-in-out;
+        }
+        
+        .func-btn.info:hover::after {
+            left: 100%;
+        }
+        
+        .func-btn.info:hover {
+            transform: translateY(-3px) scale(1.05);
+            box-shadow: 0 8px 25px rgba(155, 89, 182, 0.4);
+        }
+
+        /* 学生名单导入区域样式 */
+        .student-import-area {
+            margin-top: 15px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border: 2px dashed #dee2e6;
+            transition: all 0.3s ease;
+        }
+
+        .student-import-area:hover {
+            border-color: #28a745;
+            background: #f1f3f4;
+        }
+
+        .student-import-title {
+            margin: 0 0 10px 0;
+            color: #495057;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .student-import-textarea {
+            width: 100%;
+            height: 120px;
+            padding: 10px;
+            border: 1px solid #ced4da;
+            border-radius: 5px;
+            font-size: 14px;
+            resize: vertical;
+            box-sizing: border-box;
+            transition: border-color 0.3s ease;
+            font-family: inherit;
+        }
+
+        .student-import-textarea:focus {
+            outline: none;
+            border-color: #28a745;
+            box-shadow: 0 0 0 2px rgba(40, 167, 69, 0.2);
+        }
+
+        .student-import-buttons {
+            margin-top: 10px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .import-status {
+            margin-top: 10px;
+            font-size: 12px;
+            color: #6c757d;
+            min-height: 16px;
+        }
+
+        /* 弹窗样式 */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(5px);
+        }
+
+        .modal.show {
+            display: flex !important;
+            align-items: center;
+            justify-content: center;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            margin: 0;
+            padding: 0;
+        }
+
+        .modal-content {
+            background-color: white;
+            padding: 30px;
+            border-radius: 15px;
+            width: 80%;
+            max-width: 400px;
+            text-align: center;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            margin: auto;
+            position: relative;
+        }
+
+        .modal-title {
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #2c3e50;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 20px;
+        }
+
+        .modal-btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .modal-btn.confirm {
+            background: linear-gradient(45deg, #28a745, #20c997);
+            color: white;
+        }
+
+        .modal-btn.cancel {
+            background: linear-gradient(45deg, #6c757d, #5a6268);
+            color: white;
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 1200px) {
+            .title { font-size: 2rem; }
+            .students-grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+        }
+
+        @media (max-width: 768px) {
+            .modal-content {
+                width: 90%;
+                max-width: 350px;
+                padding: 20px;
+                margin: auto;
+                position: relative;
+                top: 50%;
+                transform: translateY(-50%);
+            }
+        }
+
+        @media (max-width: 480px) {
+            .modal-content {
+                width: 95%;
+                max-width: 300px;
+                padding: 15px;
+                margin: auto;
+                position: relative;
+                top: 50%;
+                transform: translateY(-50%);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .container { padding: 10px; }
+            .title { font-size: 1.8rem; }
+            .main-content { flex-direction: column; }
+            .students-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+            .function-buttons { grid-template-columns: 1fr; }
+        }
+        
+        /* 确保按钮区域可见性 */
+        .functions-section {
+            flex-shrink: 0 !important; /* 防止被压缩 */
+            justify-content: flex-start; /* 顶部对齐 */
+            gap: 12px; /* 减小功能区间距 */
+        }
+        
+        .function-panel {
+            display: block !important; /* 确保显示 */
+            visibility: visible !important; /* 确保可见 */
+            opacity: 1 !important; /* 确保不透明 */
+        }
+        
+        .numpad, .function-buttons {
+            display: grid !important; /* 确保网格布局 */
+            visibility: visible !important;
+            opacity: 1 !important;
+        }
+        
+        /* 防止任何隐藏样式 */
+        .func-btn, .numpad-btn {
+            display: inline-block !important;
+            visibility: visible !important;
+            opacity: 1 !important;
+        }
+        
+        /* 小屏幕适配增强 */
+        @media (max-width: 480px) {
+            .functions-section {
+                flex: 1 1 auto !important; /* 在小屏幕上使用flex布局 */
+            }
+            
+            .function-panel {
+                padding: 15px !important; /* 减小内边距 */
+            }
+            
+            .numpad {
+                gap: 5px !important; /* 减小间距 */
+            }
+            
+            .numpad-btn {
+                padding: 10px !important; /* 减小按钮内边距 */
+                font-size: 1rem !important; /* 减小字体 */
+            }
+            
+            .func-btn {
+                padding: 8px !important; /* 减小按钮内边距 */
+                font-size: 0.8rem !important; /* 减小字体 */
+            }
+            
+            /* 移动端学生名单导入区域样式 */
+            .student-import-area {
+                padding: 12px !important;
+                margin-top: 12px !important;
+            }
+            
+            .student-import-textarea {
+                height: 100px !important;
+                font-size: 13px !important;
+            }
+            
+            .student-import-buttons {
+                gap: 8px !important;
+            }
+            
+            .student-import-buttons .func-btn {
+                flex: 1 !important;
+                min-width: 80px !important;
+                padding: 10px !important;
+                font-size: 13px !important;
+            }
+            
+            .import-status {
+                font-size: 11px !important;
+            }
+        }
+
+        /* 滚动条样式 */
+        .students-section::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .students-section::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+        }
+
+        .students-section::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 4px;
+        }
+
+        .students-section::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.5);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 顶部统计区域 -->
+        <div class="header-section">
+            <h1 class="title">班级图书借阅系统</h1>
+            <div class="stats-container">
+                <div class="stat-item">
+                    <div>今日总时长</div>
+                    <div id="todayTotalTime">0小时0分</div>
+                </div>
+                <div class="stat-item">
+                    <div>借阅总次数</div>
+                    <div id="todayTotalBorrow">0次</div>
+                </div>
+                <div class="stat-item">
+                    <div>热门书目</div>
+                    <div id="hotBook">暂无</div>
+                </div>
+                <div class="stat-item">
+                    <div>当前借阅人数</div>
+                    <div id="currentBorrow">0人</div>
+                </div>
+                <div class="stat-item">
+                    <div>阅读平均时长</div>
+                    <div id="avgReadingTime">0小时0分</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 主要内容区域 -->
+        <div class="main-content">
+            <!-- 左侧学生列表 -->
+            <div class="students-section">
+                <div class="students-grid" id="studentsGrid">
+                    <!-- 学生卡片将通过JavaScript动态生成 -->
+                </div>
+            </div>
+
+            <!-- 右侧功能区域 -->
+            <div class="functions-section">
+                <!-- 排行榜 -->
+                <div class="function-panel">
+                    <div class="ranking-title">🏆 阅读排行榜</div>
+                    <div id="rankingList">
+                        <!-- 排行榜将通过JavaScript动态生成 -->
+                    </div>
+                </div>
+
+                <!-- 数字键盘 -->
+                <div class="function-panel">
+                    <div class="numpad-title">📚 书目编号输入</div>
+                    <div class="numpad-display" id="numpadDisplay">点击学生书目编号后输入</div>
+                    <div class="numpad" id="numpadContainer">
+                        <button class="numpad-btn" onclick="addNumber('1')">1</button>
+                        <button class="numpad-btn" onclick="addNumber('2')">2</button>
+                        <button class="numpad-btn" onclick="addNumber('3')">3</button>
+                        <button class="numpad-btn" onclick="addNumber('4')">4</button>
+                        <button class="numpad-btn" onclick="addNumber('5')">5</button>
+                        <button class="numpad-btn" onclick="addNumber('6')">6</button>
+                        <button class="numpad-btn" onclick="addNumber('7')">7</button>
+                        <button class="numpad-btn" onclick="addNumber('8')">8</button>
+                        <button class="numpad-btn" onclick="addNumber('9')">9</button>
+                        <button class="numpad-btn" onclick="clearNumber()">C</button>
+                        <button class="numpad-btn" onclick="addNumber('0')">0</button>
+                        <button class="numpad-btn" onclick="confirmNumber()">✓</button>
+                    </div>
+                    <noscript>
+                        <p style="color: #dc3545; text-align: center; margin-top: 10px;">
+                            ⚠️ 需要启用JavaScript才能使用数字键盘功能
+                        </p>
+                    </noscript>
+                </div>
+
+                <!-- 功能按钮 -->
+                <div class="function-panel">
+                    <div class="function-buttons" id="functionButtonsContainer">
+                        <button class="func-btn" onclick="returnAllBooks()">一键还书</button>
+                        <button class="func-btn danger" onclick="clearLastRecord()">清除记录</button>
+                        <button class="func-btn" id="undo-button" onclick="undoLastOperation()" disabled>撤销操作</button>
+                        <button class="func-btn warning" onclick="showImportModal()">导入名单</button>
+                        <button class="func-btn" onclick="resetData()">还原数据</button>
+                        <button class="func-btn" onclick="exportData()">导出数据</button>
+                        <button class="func-btn" onclick="showExchangeRecords()">兑换记录</button>
+                        <button class="func-btn info" onclick="comingSoon()">敬请期待</button>
+                    </div>
+                    <noscript>
+                        <p style="color: #dc3545; text-align: center; margin-top: 10px;">
+                            ⚠️ 需要启用JavaScript才能使用功能按钮
+                        </p>
+                    </noscript>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 积分兑换弹窗 -->
+    <div id="pointsModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-title">积分兑换</div>
+            <div id="pointsMessage">确定要兑换积分吗？</div>
+            <div class="modal-buttons">
+                <button class="modal-btn confirm" onclick="confirmExchange()">确定</button>
+                <button class="modal-btn cancel" onclick="closeModal()">取消</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 兑换记录弹窗 -->
+    <div id="exchangeRecordsModal" class="modal">
+        <div class="modal-content" style="max-width: 600px; width: 90%;">
+            <div class="modal-title">📊 兑换记录</div>
+            <div id="exchangeRecordsList" style="max-height: 400px; overflow-y: auto; margin: 20px 0;">
+                <div style="text-align: center; color: #6c757d; padding: 40px;">暂无兑换记录</div>
+            </div>
+            <div class="modal-buttons">
+                <button class="modal-btn cancel" onclick="closeExchangeRecordsModal()">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 导入名单弹窗 -->
+    <div id="importModal" class="modal">
+        <div class="modal-content" style="max-width: 600px; width: 90%;">
+            <div class="modal-title">📋 导入学生名单</div>
+            <div class="student-import-area" style="margin: 0; border: none; background: transparent;">
+                <textarea id="studentListInput" class="student-import-textarea" placeholder="请在此输入或粘贴学生名单，支持以下格式：
+
+每行一个学生姓名（推荐）：
+张三
+李四
+王五
+
+或者用逗号分隔：
+张三,李四,王五,赵六
+
+支持复制粘贴Excel数据或其他来源的名单" style="height: 200px;"></textarea>
+                <div class="student-import-buttons">
+                    <button class="func-btn" onclick="importStudentList()" style="background: #28a745;">导入名单</button>
+                    <button class="func-btn" onclick="clearStudentList()" style="background: #6c757d;">清空</button>
+                    <button class="func-btn" onclick="loadSampleData()" style="background: #17a2b8;">加载示例</button>
+                    <button class="func-btn" onclick="previewStudentList()" style="background: #ffc107; color: #212529;">预览名单</button>
+                    <button class="func-btn" onclick="closeImportModal()" style="background: #6c757d;">取消</button>
+                </div>
+                <div id="importStatus" class="import-status"></div>
+            </div>
+        </div>
+    </div>
+    
+    
+
+    <!-- 文件输入隐藏元素 -->
+    <input type="file" id="fileInput" accept=".json" style="display: none;" onchange="handleFileImport(event)">
+
+    <script>
+        // 数据存储
+        let students = [
+            { id: 1, name: '张三', totalTime: 0, todayTime: 0, readCount: 0, points: 0, currentBook: null, bookStartTime: null, isReading: false, startTime: null, recentBooks: [], recentRecords: [] },
+            { id: 2, name: '李四', totalTime: 0, todayTime: 0, readCount: 0, points: 0, currentBook: null, bookStartTime: null, isReading: false, startTime: null, recentBooks: [], recentRecords: [] },
+            { id: 3, name: '王五', totalTime: 0, todayTime: 0, readCount: 0, points: 0, currentBook: null, bookStartTime: null, isReading: false, startTime: null, recentBooks: [], recentRecords: [] },
+            { id: 4, name: '赵六', totalTime: 0, todayTime: 0, readCount: 0, points: 0, currentBook: null, bookStartTime: null, isReading: false, startTime: null, recentBooks: [], recentRecords: [] },
+            { id: 5, name: '钱七', totalTime: 0, todayTime: 0, readCount: 0, points: 0, currentBook: null, bookStartTime: null, isReading: false, startTime: null, recentBooks: [], recentRecords: [] },
+            { id: 6, name: '孙八', totalTime: 0, todayTime: 0, readCount: 0, points: 0, currentBook: null, bookStartTime: null, isReading: false, startTime: null, recentBooks: [], recentRecords: [] },
+            { id: 7, name: '周九', totalTime: 0, todayTime: 0, readCount: 0, points: 0, currentBook: null, bookStartTime: null, isReading: false, startTime: null, recentBooks: [], recentRecords: [] },
+            { id: 8, name: '吴十', totalTime: 0, todayTime: 0, readCount: 0, points: 0, currentBook: null, bookStartTime: null, isReading: false, startTime: null, recentBooks: [], recentRecords: [] }
+        ];
+
+        let selectedStudent = null;
+        let numpadValue = '';
+        let currentDate = new Date().toDateString();
+        let todayStats = {
+            totalTime: 0,
+            totalBorrow: 0,
+            bookFrequency: {},
+            currentBorrow: 0
+        };
+        let exchangeRecords = []; // 兑换记录数组
+        let operationHistory = []; // 操作历史，用于撤销功能
+        const MAX_HISTORY_SIZE = 50; // 最大历史记录数量
+
+        // 初始化
+        function init() {
+            checkDOMElements();
+            loadData();
+            renderStudents();
+            updateRanking();
+            updateStats();
+            
+            // 优化定时器，使用防抖和节流
+            let updateTimer = null;
+            let statsTimer = null;
+            
+            // 智能更新阅读时间（只在有变化时更新）
+            setInterval(() => {
+                const hasReadingStudents = students.some(s => s.isReading);
+                if (hasReadingStudents) {
+                    updateReadingTime();
+                }
+            }, 30000); // 改为30秒更新一次，减少CPU占用
+            
+            setTimeout(checkButtonArea, 500);
+            
+            // 定时更新统计（只在数据变化时更新）
+            setInterval(() => {
+                const oldStats = JSON.stringify(todayStats);
+                updateStats();
+                const newStats = JSON.stringify(todayStats);
+                if (oldStats !== newStats) {
+                    // 只有统计变化时才重新渲染
+                    updateRanking();
+                }
+            }, 120000); // 改为2分钟更新一次
+            
+            // 防遗忘机制，每5分钟检查一次长时间阅读的学生
+            setInterval(checkLongReadingSessions, 5 * 60 * 1000);
+            
+            // 立即执行一次检查
+            setTimeout(checkLongReadingSessions, 1000);
+            
+            // 更新撤销按钮状态
+            updateUndoButtonState();
+        }
+        
+        // 防遗忘机制：检查长时间阅读的学生
+        function checkLongReadingSessions() {
+            const THREE_HOURS_IN_MS = 3 * 60 * 60 * 1000;
+            const now = Date.now();
+            
+            students.forEach(student => {
+                if (student.isReading && student.startTime) {
+                    const readingDuration = now - student.startTime;
+                    
+                    if (readingDuration > THREE_HOURS_IN_MS) {
+                        // 自动暂停长时间阅读
+                        const duration = Math.floor(readingDuration / 60000);
+                        const positiveDuration = Math.max(0, duration);
+                        
+                        // 保存状态用于撤销
+                        const studentState = JSON.parse(JSON.stringify(student));
+                        
+                        // 更新学生信息
+                        student.totalTime += positiveDuration;
+                        student.todayTime = (student.todayTime || 0) + positiveDuration;
+                        student.isReading = false;
+                        student.startTime = null;
+                        
+                        // 更新统计信息
+                        todayStats.totalTime += positiveDuration;
+                        todayStats.currentBorrow -= 1;
+                        
+                        // 记录自动暂停操作到历史
+                        const historyEntry = {
+                            type: 'auto_pause',
+                            studentId: student.id,
+                            previousState: studentState,
+                            newState: JSON.parse(JSON.stringify(student)),
+                            timestamp: now,
+                            duration: positiveDuration,
+                            reason: '长时间阅读自动暂停'
+                        };
+                        
+                        saveOperationHistory(historyEntry);
+                        
+                        console.log(`自动暂停了学生 ${student.name} 的长时间阅读，时长: ${formatTime(positiveDuration)}`);
+                    }
+                }
+            });
+            
+            // 如果有学生被自动暂停，重新渲染
+            renderStudents();
+            updateStats();
+            saveData();
+        }
+        
+        // 保存操作历史
+        function saveOperationHistory(operation) {
+            // 限制历史记录数量
+            const MAX_HISTORY_SIZE = 50; // 设置最大历史记录数量
+            if (!window.operationHistory) {
+                window.operationHistory = [];
+            }
+            if (window.operationHistory.length >= MAX_HISTORY_SIZE) {
+                window.operationHistory.shift();
+            }
+            
+            window.operationHistory.push(operation);
+            
+            // 更新撤销按钮状态
+            updateUndoButtonState();
+        }
+        
+        // 更新撤销按钮状态
+        function updateUndoButtonState() {
+            const undoButton = document.getElementById('undo-button');
+            if (undoButton) {
+                const historyLength = window.operationHistory ? window.operationHistory.length : 0;
+                undoButton.disabled = historyLength === 0;
+                undoButton.title = historyLength > 0 ? `撤销上一步操作 (共${historyLength}步)` : '没有可撤销的操作';
+            }
+        }
+        
+        // 撤销上一步操作
+        function undoLastOperation() {
+            const historyLength = window.operationHistory ? window.operationHistory.length : 0;
+            if (historyLength === 0) {
+                alert('没有可撤销的操作');
+                return;
+            }
+            
+            const lastOperation = window.operationHistory.pop();
+            const student = students.find(s => s.id === lastOperation.studentId);
+            
+            if (student) {
+                // 恢复学生状态
+                Object.assign(student, lastOperation.previousState);
+                
+                // 重新计算统计数据
+                recalculateStats();
+                
+                renderStudents();
+                updateStats();
+                saveData();
+                
+                alert(`已撤销 ${lastOperation.type} 操作`);
+            }
+            
+            // 更新撤销按钮状态
+            updateUndoButtonState();
+        }
+        
+        // 重新计算统计数据
+        function recalculateStats() {
+            todayStats = {
+                totalTime: students.reduce((sum, s) => sum + (s.todayTime || 0), 0),
+                totalBorrow: students.reduce((sum, s) => sum + s.readCount, 0),
+                bookFrequency: {},
+                currentBorrow: students.filter(s => s.isReading).length
+            };
+            
+            // 重新计算书籍频率
+            students.forEach(student => {
+                if (student.recentBooks && Array.isArray(student.recentBooks)) {
+                    student.recentBooks.forEach(book => {
+                        const bookId = typeof book === 'object' ? book.bookId : book;
+                        if (bookId) {
+                            todayStats.bookFrequency[bookId] = (todayStats.bookFrequency[bookId] || 0) + 1;
+                        }
+                    });
+                }
+            });
+        }
+        
+        // 格式化时间
+        function formatTime(minutes) {
+            const hours = Math.floor(minutes / 60);
+            const mins = minutes % 60;
+            return hours > 0 ? `${hours}小时${mins}分钟` : `${mins}分钟`;
+        }
+        
+        // 检查DOM元素是否存在
+        function checkDOMElements() {
+            const elements = {
+                'functions-section': document.querySelector('.functions-section'),
+                'numpadContainer': document.getElementById('numpadContainer'),
+                'functionButtonsContainer': document.getElementById('functionButtonsContainer'),
+                'numpadDisplay': document.getElementById('numpadDisplay'),
+                'rankingList': document.getElementById('rankingList'),
+                'studentsGrid': document.getElementById('studentsGrid')
+            };
+            
+            for (const [name, element] of Object.entries(elements)) {
+                if (!element) {
+                    alert(`关键元素 ${name} 未找到！`);
+                }
+            }
+        }
+        
+        // 检查按钮区域状态
+        function checkButtonArea() {
+            const functionsSection = document.querySelector('.functions-section');
+            if (!functionsSection) {
+                return;
+            }
+            
+            // 如果发现问题，尝试修复
+            const computedStyle = window.getComputedStyle(functionsSection);
+            if (computedStyle.display === 'none') {
+                functionsSection.style.display = 'flex';
+                functionsSection.style.visibility = 'visible';
+                functionsSection.style.opacity = '1';
+            }
+        }
+
+        // 加载数据
+        function loadData() {
+            try {
+                const savedStudents = localStorage.getItem('libraryStudents');
+                const savedStats = localStorage.getItem('libraryStats');
+                const savedDate = localStorage.getItem('libraryDate');
+                
+                if (savedStudents) {
+                    const parsedStudents = JSON.parse(savedStudents);
+                    // 验证数据完整性
+                    if (Array.isArray(parsedStudents) && parsedStudents.length > 0) {
+                        students = parsedStudents.map(student => ({
+                            ...student,
+                            recentBooks: student.recentBooks || [],
+                            todayTime: student.todayTime || 0, // 兼容旧数据，添加todayTime字段
+                            recentRecords: student.recentRecords || [], // 兼容旧数据，添加recentRecords字段
+                            bookStartTime: student.bookStartTime || null // 兼容旧数据，添加bookStartTime字段
+                        }));
+                    }
+                }
+                
+                // 加载兑换记录
+                const savedExchangeRecords = localStorage.getItem('libraryExchangeRecords');
+                if (savedExchangeRecords) {
+                    try {
+                        const parsedRecords = JSON.parse(savedExchangeRecords);
+                        if (Array.isArray(parsedRecords)) {
+                            exchangeRecords = parsedRecords;
+                        }
+                    } catch (e) {
+                        exchangeRecords = [];
+                    }
+                }
+                
+                // 检查是否是新的一天
+                if (savedDate !== currentDate) {
+                    // 新的一天，重置所有学生的todayTime
+                    students.forEach(student => {
+                        // 停止所有正在进行的阅读
+                        if (student.isReading && student.startTime) {
+                            const duration = Math.floor((Date.now() - student.startTime) / 60000);
+                            student.totalTime += duration;
+                            // 昨天的todayTime不会加到新的一天
+                            student.isReading = false;
+                            student.startTime = null;
+                            student.currentBook = null;
+                            student.bookStartTime = null;
+                        }
+                        // 重置今天的阅读时长
+                        student.todayTime = 0;
+                    });
+                    
+                    // 重置今天的统计数据
+                    todayStats = {
+                        totalTime: 0, // 今天的总时长从0开始
+                        totalBorrow: 0, // 今天的总次数从0开始
+                        bookFrequency: {},
+                        currentBorrow: 0
+                    };
+                    
+                    // 清空操作历史
+                    operationHistory = [];
+                } else if (savedStats) {
+                    // 同一天，加载保存的统计数据
+                    const parsedStats = JSON.parse(savedStats);
+                    if (parsedStats && typeof parsedStats.totalTime === 'number') {
+                        todayStats = parsedStats;
+                    }
+                }
+                
+                // 保存当前日期
+                localStorage.setItem('libraryDate', currentDate);
+            } catch (error) {
+                console.error('加载数据失败:', error);
+                // 使用默认数据，重置todayTime
+                students.forEach(student => {
+                    student.todayTime = student.todayTime || 0;
+                    student.recentRecords = student.recentRecords || [];
+                    student.bookStartTime = student.bookStartTime || null;
+                });
+                
+                todayStats = {
+                    totalTime: 0,
+                    totalBorrow: 0,
+                    bookFrequency: {},
+                    currentBorrow: students.filter(s => s.isReading).length
+                };
+            }
+        }
+
+        // 保存数据
+        function saveData() {
+            try {
+                localStorage.setItem('libraryStudents', JSON.stringify(students));
+                localStorage.setItem('libraryStats', JSON.stringify(todayStats));
+                localStorage.setItem('libraryDate', currentDate);
+                localStorage.setItem('libraryExchangeRecords', JSON.stringify(exchangeRecords));
+            } catch (error) {
+                if (error.name === 'QuotaExceededError') {
+                    alert('本地存储空间不足，请清理浏览器缓存');
+                } else {
+                    alert('数据保存失败，请检查浏览器设置');
+                }
+            }
+        }
+
+        // 渲染学生列表
+        function renderStudents() {
+            const grid = document.getElementById('studentsGrid');
+            grid.innerHTML = '';
+            
+            students.forEach(student => {
+                const card = document.createElement('div');
+                card.className = `student-card ${student.isReading ? 'reading' : ''}`;
+                card.setAttribute('data-student-id', student.id); // 添加数据属性用于性能优化
+                card.onclick = () => toggleReading(student);
+                
+                const currentTime = student.isReading && student.startTime ? 
+                    Math.floor((Date.now() - student.startTime) / 60000) : 0;
+                const displayTotalTime = student.totalTime + currentTime;
+                const displayTodayTime = (student.todayTime || 0) + currentTime;
+                
+                card.innerHTML = `
+                    <div class="student-name" onclick="toggleReading(student)">${student.name}</div>
+                    <div class="student-info" onclick="toggleReading(student)">
+                        <span class="reading-time">累计: ${Math.floor(displayTotalTime / 60)}时${displayTotalTime % 60}分</span>
+                        <span class="points" onclick="showPointsModal(event, ${student.id})">${student.points}分</span>
+                    </div>
+                    <div class="student-info" onclick="toggleReading(student)">
+                        <span>今日: ${Math.floor(displayTodayTime / 60)}时${displayTodayTime % 60}分</span>
+                    </div>
+                    <div class="student-info" onclick="toggleReading(student)">
+                        <span>次数: ${student.readCount}次</span>
+                    </div>
+                    <div class="student-info" onclick="toggleReading(student)">
+                        <span>书目: ${student.recentBooks && student.recentBooks.length > 0 ? student.recentBooks.slice(0, 3).join(', ') + ' ' : '无'}</span>
+                        <span class="book-number" onclick="selectStudentForBook(event, ${student.id})">${student.recentBooks ? student.recentBooks.length : 0}</span>
+                    </div>
+                `;
+                
+                grid.appendChild(card);
+            });
+        }
+
+        // 切换阅读状态
+        function toggleReading(student) {
+            try {
+                // 保存状态用于撤销
+                const studentState = JSON.parse(JSON.stringify(student));
+                
+                if (student.isReading) {
+                    // 还书
+                    if (!student.startTime) {
+                        return;
+                    }
+                    
+                    const readingTime = Math.floor((Date.now() - student.startTime) / 60000);
+                    if (readingTime < 0) {
+                        return;
+                    }
+                    
+                    student.totalTime += readingTime;
+                    // 添加今日阅读时长统计
+                    student.todayTime = (student.todayTime || 0) + readingTime;
+                    
+                    // 只有阅读时长大于等于5分钟才计入阅读次数
+                    if (readingTime >= 5) {
+                        student.readCount++;
+                    }
+                    student.isReading = false;
+                    student.startTime = null;
+                    
+                    // 更新积分 (每10分钟5积分，累计时长计算)
+                    const totalMinutes = student.totalTime; // 使用累计总时长
+                    const newPoints = Math.floor(totalMinutes / 10) * 5;
+                    const oldPoints = Math.floor((totalMinutes - readingTime) / 10) * 5;
+                    const pointsEarned = newPoints - oldPoints;
+                    student.points += pointsEarned;
+                    
+                    // 更新今日统计（仅更新时长和当前借阅数，次数由updateStats函数统一计算）
+                    todayStats.totalTime += readingTime;
+                    todayStats.currentBorrow--;
+                    
+                    if (student.currentBook) {
+                        todayStats.bookFrequency[student.currentBook] = 
+                            (todayStats.bookFrequency[student.currentBook] || 0) + 1;
+                    }
+                    
+                    // 移除还书弹窗提示
+                    
+                    // 保存操作历史
+                    const updatedState = JSON.parse(JSON.stringify(student));
+                    if (typeof saveOperationHistory === 'function') {
+                        saveOperationHistory({
+                            type: 'toggle_reading',
+                            studentId: student.id,
+                            previousState: studentState,
+                            newState: updatedState,
+                            timestamp: Date.now(),
+                            duration: readingTime
+                        });
+                    }
+                } else {
+                    // 借书
+                    student.isReading = true;
+                    student.startTime = Date.now();
+                    todayStats.currentBorrow++;
+                    
+                    // 如果学生未输入书目编号，保持为"无"，不自动设置默认值
+                    if (!student.currentBook) {
+                        student.currentBook = ''; // 保持为空，显示为"无"
+                    }
+                    
+                    // 移除借书弹窗提示
+                    
+                    // 保存操作历史
+                    const updatedState = JSON.parse(JSON.stringify(student));
+                    if (typeof saveOperationHistory === 'function') {
+                        saveOperationHistory({
+                            type: 'toggle_reading',
+                            studentId: student.id,
+                            previousState: studentState,
+                            newState: updatedState,
+                            timestamp: Date.now()
+                        });
+                    }
+                }
+                
+                saveData();
+                renderStudents();
+                updateRanking();
+                updateStats();
+            } catch (error) {
+                alert('操作失败，请重试');
+            }
+        }
+
+        // 更新阅读时间（优化性能，减少DOM操作）
+        function updateReadingTime() {
+            const hasReadingStudents = students.some(student => student.isReading && student.startTime);
+            if (hasReadingStudents) {
+                // 只更新正在阅读的学生卡片，而不是全部重新渲染
+                students.forEach(student => {
+                    if (student.isReading && student.startTime) {
+                        const card = document.querySelector(`[data-student-id="${student.id}"]`);
+                        if (card) {
+                            const currentTime = Math.floor((Date.now() - student.startTime) / 60000);
+                            const displayTime = student.totalTime + currentTime;
+                            const timeElement = card.querySelector('.reading-time');
+                            if (timeElement) {
+                                timeElement.textContent = `时长: ${Math.floor(displayTime / 60)}时${displayTime % 60}分`;
+                            }
+                        }
+                    }
+                });
+            }
+        }
+
+        // 更新排行榜
+        function updateRanking() {
+            const ranking = students
+                .map(s => ({ ...s, currentTime: s.isReading && s.startTime ? 
+                    Math.floor((Date.now() - s.startTime) / 60000) : 0 }))
+                .filter(s => s.totalTime + s.currentTime >= 5) // 过滤掉小于5分钟的
+                .sort((a, b) => (b.totalTime + b.currentTime) - (a.totalTime + a.currentTime))
+                .slice(0, 10); // 显示前10名（已优化显示，无需滚动）
+            
+            const rankingList = document.getElementById('rankingList');
+            rankingList.innerHTML = '';
+            
+            ranking.forEach((student, index) => {
+                const totalTime = student.totalTime + student.currentTime;
+                const item = document.createElement('div');
+                item.className = 'ranking-item';
+                item.innerHTML = `
+                    <span>${index + 1}. ${student.name}</span>
+                    <span>${Math.floor(totalTime / 60)}时${totalTime % 60}分</span>
+                `;
+                rankingList.appendChild(item);
+            });
+        }
+
+        // 更新统计信息
+        function updateStats() {
+            // 计算全班总阅读时长（所有学生阅读时长的总和）
+            const totalClassTime = students.reduce((sum, s) => sum + (s.todayTime || 0), 0);
+        document.getElementById('todayTotalTime').textContent = 
+                `${Math.floor(totalClassTime / 60)}时${totalClassTime % 60}分`;
+            
+            // 计算全班总阅读次数（所有学生阅读次数的总和）
+            const totalClassReads = students.reduce((sum, s) => sum + s.readCount, 0);
+            document.getElementById('todayTotalBorrow').textContent = `${totalClassReads}次`;
+            
+            document.getElementById('currentBorrow').textContent = `${todayStats.currentBorrow}人`;
+            
+            // 计算全班平均阅读时长（所有学生的总阅读时长，包括正在进行的阅读）
+            const allTimeWithCurrent = students.reduce((sum, s) => {
+                const currentTime = s.isReading && s.startTime ? Math.floor((Date.now() - s.startTime) / 60000) : 0;
+                return sum + s.totalTime + currentTime;
+            }, 0);
+            const avgTime = students.length > 0 ? Math.floor(allTimeWithCurrent / students.length) : 0;
+            document.getElementById('avgReadingTime').textContent = 
+                `${Math.floor(avgTime / 60)}时${avgTime % 60}分`;
+            
+            // 热门书目（显示借阅率最高的三个书目编号）
+            const hotBooks = Object.entries(todayStats.bookFrequency)
+                .sort(([,a], [,b]) => b - a)
+                .slice(0, 3);
+            document.getElementById('hotBook').textContent = 
+                hotBooks.length > 0 ? hotBooks.map(([book, count]) => book).join(', ') : '暂无';
+        }
+
+        // 选择学生输入书目编号
+        function selectStudentForBook(event, studentId) {
+            // 确保事件对象存在并阻止冒泡
+            if (event && typeof event.stopPropagation === 'function') {
+                event.stopPropagation();
+            }
+            
+            // 查找学生并添加空值检查
+            const student = students.find(s => s.id === studentId);
+            if (!student) {
+                console.error('未找到学生ID:', studentId);
+                return;
+            }
+            
+            selectedStudent = student;
+            numpadValue = ''; // 清空输入，避免残留上一次输入
+            
+            // 安全更新显示内容
+            const displayElement = document.getElementById('numpadDisplay');
+            if (displayElement) {
+                displayElement.textContent = `为${student.name}输入书目编号: `;
+            }
+            
+            // 记录借阅准备状态，用于借阅记录跟踪
+            if (!student.borrowHistory) {
+                student.borrowHistory = [];
+            }
+            // 记录开始借阅操作的时间
+            student.borrowStartTime = Date.now();
+        }
+
+        // 数字键盘功能
+        function addNumber(num) {
+            if (selectedStudent) {
+                numpadValue += num;
+                document.getElementById('numpadDisplay').textContent = 
+                    `为${selectedStudent.name}输入书目编号: ${numpadValue}`;
+            } else {
+                alert('请先点击学生的书目编号区域');
+            }
+        }
+
+        function clearNumber() {
+            numpadValue = '';
+            if (selectedStudent) {
+                document.getElementById('numpadDisplay').textContent = 
+                    `为${selectedStudent.name}输入书目编号: `;
+            } else {
+                document.getElementById('numpadDisplay').textContent = '点击学生书目编号后输入';
+            }
+        }
+
+        function confirmNumber() {
+            if (!numpadValue || numpadValue.trim() === '') {
+                document.getElementById('numpadDisplay').textContent = '书目编号不能为空';
+                return;
+            }
+            
+            if (selectedStudent) {
+                // 保存状态用于记录
+                const studentState = JSON.parse(JSON.stringify(selectedStudent));
+                
+                // 创建借阅记录
+                const borrowRecord = {
+                    id: Date.now(),
+                    bookId: numpadValue,
+                    borrowTime: new Date().toLocaleString(),
+                    returnTime: null,
+                    duration: 0
+                };
+                
+                // 更新学生信息
+                selectedStudent.currentBook = numpadValue;
+                
+                // 记录最近阅读的书目
+                if (!selectedStudent.recentBooks) {
+                    selectedStudent.recentBooks = [];
+                }
+                
+                // 如果记录了recentRecords，添加借阅记录
+                if (!selectedStudent.recentRecords) {
+                    selectedStudent.recentRecords = [];
+                }
+                selectedStudent.recentRecords.unshift(borrowRecord);
+                
+                // 限制最近记录数量为10条
+                if (selectedStudent.recentRecords.length > 10) {
+                    selectedStudent.recentRecords = selectedStudent.recentRecords.slice(0, 10);
+                }
+                
+                // 记录最近阅读的书目编号
+                selectedStudent.recentBooks.unshift(numpadValue);
+                
+                saveData();
+                renderStudents();
+                clearNumber();
+                
+                selectedStudent = null;
+                document.getElementById('numpadDisplay').textContent = '点击学生书目编号后输入';
+            } else {
+                document.getElementById('numpadDisplay').textContent = '请先点击学生的书目编号区域';
+            }
+        }
+
+        // 积分兑换
+        function showPointsModal(event, studentId) {
+            event.stopPropagation();
+            const student = students.find(s => s.id === studentId);
+            if (student.points > 0) {
+                document.getElementById('pointsMessage').textContent = 
+                    `${student.name}当前有${student.points}积分，确定要兑换吗？`;
+                document.getElementById('pointsModal').classList.add('show');
+                selectedStudent = student;
+            }
+        }
+
+        function confirmExchange() {
+            if (selectedStudent) {
+                // 记录兑换信息
+                const exchangeRecord = {
+                    studentName: selectedStudent.name,
+                    pointsExchanged: selectedStudent.points,
+                    exchangeTime: new Date().toLocaleString(),
+                    id: Date.now()
+                };
+                
+                exchangeRecords.unshift(exchangeRecord); // 添加到数组开头
+                selectedStudent.points = 0;
+                saveData();
+                renderStudents();
+                closeModal();
+            }
+        }
+
+        function closeModal() {
+            document.getElementById('pointsModal').classList.remove('show');
+            selectedStudent = null;
+        }
+
+        // 显示兑换记录
+        function showExchangeRecords() {
+            const modal = document.getElementById('exchangeRecordsModal');
+            const listContainer = document.getElementById('exchangeRecordsList');
+            
+            if (exchangeRecords.length === 0) {
+                listContainer.innerHTML = '<div style="text-align: center; color: #6c757d; padding: 40px;">暂无兑换记录</div>';
+            } else {
+                let html = '';
+                exchangeRecords.forEach(record => {
+                    html += `
+                        <div style="background: #f8f9fa; border-radius: 8px; padding: 12px; margin-bottom: 8px; border-left: 4px solid #007bff;">
+                            <div style="font-weight: bold; color: #495057; margin-bottom: 4px;">${record.studentName}</div>
+                            <div style="color: #6c757d; font-size: 0.9rem;">兑换积分: <span style="color: #007bff; font-weight: bold;">${record.pointsExchanged}分</span></div>
+                            <div style="color: #6c757d; font-size: 0.8rem; margin-top: 4px;">${record.exchangeTime}</div>
+                        </div>
+                    `;
+                });
+                listContainer.innerHTML = html;
+            }
+            
+            modal.classList.add('show');
+        }
+
+        function closeExchangeRecordsModal() {
+            document.getElementById('exchangeRecordsModal').classList.remove('show');
+        }
+
+        // 功能按钮
+        function returnAllBooks() {
+            if (confirm('确定要一键还书吗？')) {
+                let returnedCount = 0;
+                students.forEach(student => {
+                    if (student.isReading) {
+                        const readingTime = Math.floor((Date.now() - student.startTime) / 60000);
+                        
+                        // 只有阅读时长大于等于5分钟才计入阅读次数
+                        if (readingTime >= 5) {
+                            student.readCount++;
+                        }
+                        
+                        student.totalTime += readingTime;
+                        student.isReading = false;
+                        student.startTime = null;
+                        
+                        // 更新积分 (每10分钟5积分，累计时长计算)
+                        const totalMinutes = student.totalTime; // 使用累计总时长
+                        const newPoints = Math.floor(totalMinutes / 10) * 5;
+                        const oldPoints = Math.floor((totalMinutes - readingTime) / 10) * 5;
+                        const pointsEarned = newPoints - oldPoints;
+                        student.points += pointsEarned;
+                        
+                        // 更新今日统计（仅更新时长和当前借阅数，次数由updateStats函数统一计算）
+                        todayStats.totalTime += readingTime;
+                        todayStats.currentBorrow--;
+                        
+                        if (student.currentBook) {
+                            todayStats.bookFrequency[student.currentBook] = 
+                                (todayStats.bookFrequency[student.currentBook] || 0) + 1;
+                        }
+                        returnedCount++;
+                    }
+                });
+                
+                if (returnedCount > 0) {
+                    saveData();
+                    renderStudents();
+                    updateRanking();
+                    updateStats();
+                    alert(`成功归还${returnedCount}本书`);
+                } else {
+                    alert('当前没有借阅中的图书');
+                }
+            }
+        }
+
+        // 清除学生最近一次借阅记录
+        function clearLastRecord() {
+            // 创建学生选择对话框
+            const dialogHTML = `
+                <div id="clear-record-dialog" style="
+                    position: fixed;
+                    top: 0;
+                    left: 0;
+                    width: 100%;
+                    height: 100%;
+                    background: rgba(0, 0, 0, 0.5);
+                    display: flex;
+                    justify-content: center;
+                    align-items: center;
+                    z-index: 1000;
+                    font-family: 'Microsoft YaHei', Arial, sans-serif;
+                ">
+                    <div style="
+                        background: white;
+                        border-radius: 15px;
+                        padding: 30px;
+                        width: 90%;
+                        max-width: 400px;
+                        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+                    ">
+                        <h3 style="margin-bottom: 20px; color: #2c3e50; text-align: center;">选择要清除记录的学生</h3>
+                        <div style="max-height: 300px; overflow-y: auto; margin-bottom: 20px;">
+                            ${students.map(student => `
+                                <button onclick="clearStudentLastRecord(${student.id})" style="
+                                    display: block;
+                                    width: 100%;
+                                    padding: 12px;
+                                    margin-bottom: 8px;
+                                    border: 1px solid #ddd;
+                                    border-radius: 8px;
+                                    background: ${student.recentBooks && student.recentBooks.length > 0 ? '#f8f9fa' : '#e9ecef'};
+                                    cursor: ${student.recentBooks && student.recentBooks.length > 0 ? 'pointer' : 'not-allowed'};
+                                    font-size: 16px;
+                                    transition: all 0.3s;
+                                " ${(!student.recentBooks || student.recentBooks.length === 0) ? 'disabled' : ''}>
+                                    ${student.name} ${student.recentBooks && student.recentBooks.length > 0 ? `(${student.recentBooks.length}条记录)` : '(无记录)'}
+                                </button>
+                            `).join('')}
+                        </div>
+                        <button onclick="document.getElementById('clear-record-dialog').remove()" style="
+                            width: 100%;
+                            padding: 12px;
+                            background: #6c757d;
+                            color: white;
+                            border: none;
+                            border-radius: 8px;
+                            font-size: 16px;
+                            cursor: pointer;
+                            transition: background 0.3s;
+                        ">取消</button>
+                    </div>
+                </div>
+            `;
+            
+            // 添加到文档
+            document.body.insertAdjacentHTML('beforeend', dialogHTML);
+        }
+        
+        // 清除指定学生的最近一次借阅记录
+        function clearStudentLastRecord(studentId) {
+            const student = students.find(s => s.id === studentId);
+            if (!student || (!student.recentBooks || student.recentBooks.length === 0) && (!student.recentRecords || student.recentRecords.length === 0)) {
+                alert('该学生没有借阅记录');
+                return;
+            }
+            
+            // 获取最近一次记录信息
+            let lastBookId = student.recentBooks && student.recentBooks.length > 0 ? student.recentBooks[0] : '未知';
+            let lastRecord = student.recentRecords && student.recentRecords.length > 0 ? student.recentRecords[0] : null;
+            let recordDuration = lastRecord ? lastRecord.duration || 0 : 0;
+            
+            // 保存当前状态用于撤销操作
+            const studentState = JSON.parse(JSON.stringify(student));
+            const statsState = JSON.parse(JSON.stringify(todayStats));
+            
+            if (confirm(`确定要清除${student.name}的最近一次借阅记录吗？\n书籍编号: ${lastBookId}\n阅读时长: ${recordDuration}分钟`)) {
+                // 移除最近一次记录
+                if (student.recentBooks && student.recentBooks.length > 0) {
+                    student.recentBooks.shift();
+                }
+                
+                // 移除最近一次详细记录并扣除时长
+                if (student.recentRecords && student.recentRecords.length > 0) {
+                    student.recentRecords.shift();
+                    // 扣除总阅读时长
+                    if (student.totalTime > 0) {
+                        student.totalTime = Math.max(0, student.totalTime - recordDuration);
+                    }
+                    // 扣除今日阅读时长
+                    if (student.todayTime > 0) {
+                        student.todayTime = Math.max(0, student.todayTime - recordDuration);
+                    }
+                    // 更新今日统计总时长
+                    if (todayStats.totalTime > 0) {
+                        todayStats.totalTime = Math.max(0, todayStats.totalTime - recordDuration);
+                    }
+                }
+                
+                // 如果这条记录是当前正在借阅的书籍，更新状态
+                if (student.currentBook === lastBookId) {
+                    student.currentBook = null;
+                    if (student.isReading) {
+                        student.isReading = false;
+                        student.startTime = null;
+                        todayStats.currentBorrow = Math.max(0, todayStats.currentBorrow - 1);
+                    }
+                }
+                
+                // 减少借阅次数
+                if (student.readCount > 0) {
+                    student.readCount = Math.max(0, student.readCount - 1);
+                }
+                
+                // 更新统计数据
+                if (todayStats.totalBorrow > 0) {
+                    todayStats.totalBorrow = Math.max(0, todayStats.totalBorrow - 1);
+                }
+                
+                // 更新书籍频率
+                if (todayStats.bookFrequency && lastBookId !== '未知' && todayStats.bookFrequency[lastBookId] > 0) {
+                    todayStats.bookFrequency[lastBookId] = Math.max(0, todayStats.bookFrequency[lastBookId] - 1);
+                }
+                
+                // 记录操作历史用于撤销
+                const updatedState = {
+                    students: JSON.parse(JSON.stringify(students)),
+                    todayStats: JSON.parse(JSON.stringify(todayStats))
+                };
+                
+                saveOperationHistory({
+                    type: 'clear_record',
+                    studentId: student.id,
+                    studentName: student.name,
+                    previousState: {
+                        student: studentState,
+                        todayStats: statsState
+                    },
+                    newState: updatedState,
+                    timestamp: new Date().toISOString()
+                });
+                
+                // 关闭对话框
+                const dialog = document.getElementById('clear-record-dialog');
+                if (dialog) {
+                    dialog.remove();
+                }
+                
+                alert('已清除最近一次借阅记录');
+                renderStudents();
+                updateStats();
+                updateRanking();
+                saveData();
+            }
+        }
+
+        function importData() {
+            document.getElementById('fileInput').click();
+        }
+
+        function showImportModal() {
+            document.getElementById('importModal').classList.add('show');
+            // 清空输入框和状态信息
+            document.getElementById('studentListInput').value = '';
+            document.getElementById('importStatus').innerHTML = '';
+        }
+
+        function closeImportModal() {
+            document.getElementById('importModal').classList.remove('show');
+        }
+
+        function clearStudentList() {
+            document.getElementById('studentListInput').value = '';
+            document.getElementById('importStatus').innerHTML = '';
+        }
+
+        function loadSampleData() {
+            const sampleData = `张三
+李四
+王五
+赵六
+钱七
+孙八
+周九
+吴十`;
+            document.getElementById('studentListInput').value = sampleData;
+            document.getElementById('importStatus').innerHTML = '<span style="color: #17a2b8;">✅ 已加载示例数据</span>';
+        }
+
+        function exportStudentList() {
+            const studentNames = students.map(s => s.name).join('\n');
+            const blob = new Blob([studentNames], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = '学生名单.txt';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            document.getElementById('importStatus').innerHTML = '<span style="color: #28a745;">✅ 名单已导出</span>';
+            setTimeout(() => {
+                document.getElementById('importStatus').innerHTML = '';
+            }, 2000);
+        }
+        
+
+        
+        function previewStudentList() {
+            const input = document.getElementById('studentListInput').value.trim();
+            if (!input) {
+                document.getElementById('importStatus').innerHTML = '<span style="color: #dc3545;">请输入学生名单</span>';
+                return;
+            }
+            
+            try {
+                const names = input.split(/[\n,，]/).map(name => name.trim()).filter(name => name);
+                if (names.length === 0) {
+                    document.getElementById('importStatus').innerHTML = '<span style="color: #dc3545;">未找到有效的学生姓名</span>';
+                    return;
+                }
+                
+                document.getElementById('importStatus').innerHTML = `<span style="color: #28a745;">预览：找到 ${names.length} 个学生姓名</span>`;
+            } catch (error) {
+                document.getElementById('importStatus').innerHTML = '<span style="color: #dc3545;">预览失败，请检查输入格式</span>';
+            }
+        }
+
+        function importStudentList() {
+            const input = document.getElementById('studentListInput').value.trim();
+            if (!input) {
+                document.getElementById('importStatus').innerHTML = '<span style="color: #dc3545;">请输入学生名单</span>';
+                return;
+            }
+            
+            try {
+                const names = input.split(/[\n,，]/).map(name => name.trim()).filter(name => name);
+                if (names.length === 0) {
+                    document.getElementById('importStatus').innerHTML = '<span style="color: #dc3545;">未找到有效的学生姓名</span>';
+                    return;
+                }
+                
+                // 生成新的学生数据（完全替换原有名单）
+                const newStudents = names.map((name, index) => ({
+                    id: Date.now() + index,
+                    name: name,
+                    isReading: false,
+                    totalTime: 0,
+                    readCount: 0,
+                    points: 0,
+                    currentBook: '',
+                    startTime: null
+                }));
+                
+                // 完全替换原有学生列表（修复bug：原有名字消失）
+                students = newStudents;
+                
+                // 保存数据
+                saveData();
+                renderStudents();
+                updateRanking();
+                updateStats();
+                
+                document.getElementById('importStatus').innerHTML = `<span style="color: #28a745;">成功导入 ${newStudents.length} 个学生，已替换原有名单</span>`;
+                
+                // 3秒后清空状态信息
+                setTimeout(() => {
+                    document.getElementById('importStatus').innerHTML = '';
+                }, 3000);
+                
+            } catch (error) {
+                document.getElementById('importStatus').innerHTML = '<span style="color: #dc3545;">导入失败，请重试</span>';
+            }
+        }
+
+        function clearStudentList() {
+            document.getElementById('studentListInput').value = '';
+            document.getElementById('importStatus').innerHTML = '';
+        }
+        
+        function exportStudentList() {
+            if (students.length === 0) {
+                alert('当前没有学生数据可供导出');
+                return;
+            }
+            
+            try {
+                // 生成学生名单文本
+                const studentNames = students.map(s => s.name).join('\n');
+                
+                // 创建Blob对象
+                const blob = new Blob([studentNames], { type: 'text/plain' });
+                const url = URL.createObjectURL(blob);
+                
+                // 创建下载链接
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `学生名单_${new Date().toLocaleDateString()}.txt`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                
+                alert('学生名单导出成功');
+            } catch (error) {
+                alert('导出失败，请重试');
+            }
+        }
+
+        // 敬请期待功能
+        function comingSoon() {
+            alert('功能开发中，敬请期待！');
+        }
+
+        // 数据重置功能
+        function resetData() {
+            if (confirm('确定要还原所有数据吗？此操作不可恢复！')) {
+                try {
+                    localStorage.removeItem('libraryStudents');
+                    localStorage.removeItem('libraryStats');
+                    localStorage.removeItem('libraryDate');
+                    alert('数据已还原，页面将重新加载');
+                    location.reload();
+                } catch (error) {
+                    alert('数据还原失败，请手动刷新页面');
+                }
+            }
+        }
+
+        // 数据导出功能 - 生成Excel格式的CSV文件
+        function exportData() {
+            try {
+                if (students.length === 0) {
+                    alert('当前没有学生数据可供导出');
+                    return;
+                }
+
+                // 构建CSV数据
+                let csvContent = '\uFEFF'; // UTF-8 BOM，确保中文正常显示
+                
+                // 添加标题行
+                csvContent += '学生姓名,总阅读时长(分钟),今日阅读时长(分钟),阅读次数,当前书目编号,所有登记过的书目编号,积分,当前状态\n';
+                
+                // 添加学生数据
+                students.forEach(student => {
+                    const status = student.isReading ? '阅读中' : '未阅读';
+                    const currentTime = student.isReading && student.startTime ? 
+                        Math.floor((Date.now() - student.startTime) / 60000) : 0;
+                    const totalMinutes = student.totalTime + currentTime;
+                    const todayMinutes = (student.todayTime || 0) + (student.isReading ? currentTime : 0);
+                    const currentBook = student.currentBook || '无';
+                    
+                    // 获取所有登记过的书目编号（包括当前借阅的）
+                    let allBooks = [];
+                    if (student.recentBooks && Array.isArray(student.recentBooks)) {
+                        // 处理recentBooks数组，提取所有书目编号
+                        allBooks = student.recentBooks.map(book => {
+                            if (typeof book === 'object') {
+                                return book.bookId || '';
+                            }
+                            return book;
+                        }).filter(book => book && book.trim() !== '');
+                    }
+                    
+                    // 如果当前有借阅的书目且不在列表中，也添加进去
+                    if (currentBook && currentBook !== '无' && !allBooks.includes(currentBook)) {
+                        allBooks.push(currentBook);
+                    }
+                    
+                    // 将所有书目编号用分号分隔
+                    const allBooksStr = allBooks.length > 0 ? allBooks.join(';') : '无';
+                    
+                    csvContent += `${student.name},${totalMinutes},${todayMinutes},${student.readCount},${currentBook},${allBooksStr},${student.points},${status}\n`;
+                });
+                
+                // 添加所有借阅记录
+                csvContent += '\n所有借阅记录\n';
+                csvContent += '学生姓名,借阅编号,开始时间,结束时间,阅读时长(分钟)\n';
+                
+                students.forEach(student => {
+                    if (student.recentRecords && student.recentRecords.length > 0) {
+                        student.recentRecords.forEach(record => {
+                            const borrowTime = record.borrowTime ? new Date(record.borrowTime).toLocaleString() : '未知';
+                            const returnTime = record.returnTime ? new Date(record.returnTime).toLocaleString() : '未归还';
+                            const duration = record.duration || 0;
+                            
+                            csvContent += `${student.name},${record.bookId || '未知'},${borrowTime},${returnTime},${duration}\n`;
+                        });
+                    }
+                });
+                
+                // 添加统计汇总
+                csvContent += '\n统计汇总\n';
+                csvContent += `总学生数,${students.length}\n`;
+                csvContent += `当前阅读人数,${todayStats.currentBorrow}\n`;
+                csvContent += `总阅读时长(分钟),${students.reduce((sum, s) => sum + s.totalTime, 0)}\n`;
+                csvContent += `今日总阅读时长(分钟),${students.reduce((sum, s) => sum + (s.todayTime || 0), 0)}\n`;
+                csvContent += `总阅读次数,${students.reduce((sum, s) => sum + s.readCount, 0)}\n`;
+                csvContent += `总积分,${students.reduce((sum, s) => sum + s.points, 0)}\n`;
+                csvContent += `导出时间,${new Date().toLocaleString()}\n`;
+                
+                // 创建Blob对象
+                const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                
+                // 创建下载链接
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `班级图书借阅数据_${new Date().toLocaleDateString()}.csv`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                
+                alert('数据导出成功！文件为Excel可打开的CSV格式');
+            } catch (error) {
+                console.error('导出失败:', error);
+                alert('数据导出失败，请重试');
+            }
+        }
+
+        // 点击模态框外部关闭
+        window.onclick = function(event) {
+            const pointsModal = document.getElementById('pointsModal');
+            const importModal = document.getElementById('importModal');
+            const exchangeRecordsModal = document.getElementById('exchangeRecordsModal');
+            
+            if (event.target === pointsModal) {
+                closeModal();
+            }
+            if (event.target === importModal) {
+                closeImportModal();
+            }
+            if (event.target === exchangeRecordsModal) {
+                closeExchangeRecordsModal();
+            }
+        }
+
+        // 页面加载完成后初始化
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', init);
+        } else {
+            init();
+        }
+    </script>
+</body>
+</html>
